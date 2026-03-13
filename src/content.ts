@@ -171,6 +171,30 @@ async function runDripwriter(run: RunState, settings: DripwriterSettings) {
         await takeBreak(run, settings);
       }
 
+      if (isWordStart(text, index) && Math.random() < settings.detourRate / 100) {
+        const detourWord = pickDetourWord(text, index);
+
+        if (detourWord) {
+          setStatus(true, `Typing... then deleting "${detourWord}"`);
+          await typeLiteral(run, detourWord, settings, false);
+          await wait(run, randomBetween(180, 320), true);
+          await deleteBackward(run, detourWord.length);
+          await wait(run, randomBetween(80, 160), true);
+          setStatus(true, "Typing...");
+        }
+      }
+
+      if (shouldMistype(char, settings) && !run.cancelled) {
+        const typo = getNearbyTypo(char);
+
+        if (typo) {
+          await insertText(run, typo);
+          await wait(run, charDelay(typo, settings) * 0.8, true);
+          await deleteBackward(run, 1);
+          await wait(run, charDelay(char, settings) * 0.45, true);
+        }
+      }
+
       await insertText(run, char);
       await wait(run, charDelay(char, settings), true);
 
@@ -236,6 +260,7 @@ function normalizeSettings(settings: DripwriterSettings): DripwriterSettings {
   return {
     text: merged.text,
     wpm: clamp(Math.round(merged.wpm), 20, 150),
+    speedVariance: clamp(Math.round(merged.speedVariance), 0, 80),
     typoRate: clamp(Math.round(merged.typoRate), 0, 30),
     detourRate: clamp(Math.round(merged.detourRate), 0, 25),
     breakFrequencySeconds: clamp(Math.round(merged.breakFrequencySeconds), 10, 600),
@@ -386,18 +411,12 @@ async function deleteBackward(run: RunState, count: number) {
       throw new Error("The Google Docs cursor was lost while deleting.");
     }
 
-    if (tryExecDelete(target.doc)) {
+    if (dispatchBackspace(target.element)) {
       await wait(run, randomBetween(35, 85), true);
       continue;
     }
 
-    if (isTextControl(target.element)) {
-      const end = target.element.selectionEnd ?? target.element.value.length;
-      const start = target.element.selectionStart ?? end;
-      const deleteStart = start === end ? Math.max(0, start - 1) : start;
-
-      target.element.setRangeText("", deleteStart, end, "end");
-      dispatchInput(target.element, "deleteContentBackward");
+    if (tryExecDelete(target.doc)) {
       await wait(run, randomBetween(35, 85), true);
       continue;
     }
@@ -462,6 +481,52 @@ function tryExecDelete(doc: Document) {
 function tryExecInsert(doc: Document, text: string) {
   try {
     return doc.execCommand("insertText", false, text);
+  } catch {
+    return false;
+  }
+}
+
+function dispatchBackspace(element: HTMLElement | null) {
+  if (!element) {
+    return false;
+  }
+
+  try {
+    element.focus({ preventScroll: true });
+
+    element.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Backspace",
+        code: "Backspace",
+        keyCode: 8,
+        which: 8,
+        bubbles: true
+      })
+    );
+    element.dispatchEvent(
+      new InputEvent("beforeinput", {
+        bubbles: true,
+        cancelable: true,
+        inputType: "deleteContentBackward"
+      })
+    );
+    element.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        inputType: "deleteContentBackward"
+      })
+    );
+    element.dispatchEvent(
+      new KeyboardEvent("keyup", {
+        key: "Backspace",
+        code: "Backspace",
+        keyCode: 8,
+        which: 8,
+        bubbles: true
+      })
+    );
+
+    return true;
   } catch {
     return false;
   }
@@ -575,7 +640,10 @@ function dispatchKeyboardTyping(element: HTMLElement | null, text: string) {
 
 function charDelay(char: string, settings: DripwriterSettings) {
   const baseDelay = 60000 / (settings.wpm * 5);
-  let delay = baseDelay * randomBetween(0.72, 1.32);
+  const variance = settings.speedVariance / 100;
+  const minMultiplier = Math.max(0.12, 1 - variance);
+  const maxMultiplier = 1 + variance;
+  let delay = baseDelay * randomBetween(minMultiplier, maxMultiplier);
 
   if (char === " ") {
     delay *= 0.55;

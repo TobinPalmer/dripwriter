@@ -25,6 +25,7 @@ const stopButton = requireElement<HTMLButtonElement>("#stop");
 const controls = {
   text: requireElement<HTMLTextAreaElement>("#text"),
   wpm: requireElement<HTMLInputElement>("#wpm"),
+  speedVariance: requireElement<HTMLInputElement>("#speed-variance"),
   typoRate: requireElement<HTMLInputElement>("#typo-rate"),
   detourRate: requireElement<HTMLInputElement>("#detour-rate"),
   breakFrequencySeconds: requireElement<HTMLInputElement>("#break-frequency-seconds"),
@@ -34,6 +35,7 @@ const controls = {
 
 const outputs = {
   wpm: requireElement<HTMLOutputElement>("#wpm-output"),
+  speedVariance: requireElement<HTMLOutputElement>("#speed-variance-output"),
   typoRate: requireElement<HTMLOutputElement>("#typo-output"),
   detourRate: requireElement<HTMLOutputElement>("#detour-output"),
   breakFrequencySeconds: requireElement<HTMLOutputElement>("#break-frequency-output"),
@@ -50,6 +52,7 @@ function readSettings(): DripwriterSettings {
   return {
     text: controls.text.value,
     wpm: Number(controls.wpm.value),
+    speedVariance: Number(controls.speedVariance.value),
     typoRate: Number(controls.typoRate.value),
     detourRate: Number(controls.detourRate.value),
     breakFrequencySeconds: Number(controls.breakFrequencySeconds.value),
@@ -61,6 +64,7 @@ function readSettings(): DripwriterSettings {
 function writeSettings(settings: DripwriterSettings) {
   controls.text.value = settings.text;
   controls.wpm.value = String(settings.wpm);
+  controls.speedVariance.value = String(settings.speedVariance);
   controls.typoRate.value = String(settings.typoRate);
   controls.detourRate.value = String(settings.detourRate);
   controls.breakFrequencySeconds.value = String(settings.breakFrequencySeconds);
@@ -72,6 +76,7 @@ function writeSettings(settings: DripwriterSettings) {
 
 function syncOutputs() {
   outputs.wpm.textContent = `${controls.wpm.value} WPM`;
+  outputs.speedVariance.textContent = `${controls.speedVariance.value}%`;
   outputs.typoRate.textContent = `${controls.typoRate.value}%`;
   outputs.detourRate.textContent = `${controls.detourRate.value}%`;
   outputs.breakFrequencySeconds.textContent = `${controls.breakFrequencySeconds.value}s`;

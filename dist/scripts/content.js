@@ -4,6 +4,7 @@
   var DEFAULT_SETTINGS = {
     text: "",
     wpm: 55,
+    speedVariance: 35,
     typoRate: 8,
     detourRate: 4,
     breakFrequencySeconds: 45,
@@ -133,6 +134,26 @@
         if (shouldTakeBreak(run, settings, text, index)) {
           await takeBreak(run, settings);
         }
+        if (isWordStart(text, index) && Math.random() < settings.detourRate / 100) {
+          const detourWord = pickDetourWord(text, index);
+          if (detourWord) {
+            setStatus(true, `Typing... then deleting "${detourWord}"`);
+            await typeLiteral(run, detourWord, settings, false);
+            await wait(run, randomBetween(180, 320), true);
+            await deleteBackward(run, detourWord.length);
+            await wait(run, randomBetween(80, 160), true);
+            setStatus(true, "Typing...");
+          }
+        }
+        if (shouldMistype(char, settings) && !run.cancelled) {
+          const typo = getNearbyTypo(char);
+          if (typo) {
+            await insertText(run, typo);
+            await wait(run, charDelay(typo, settings) * 0.8, true);
+            await deleteBackward(run, 1);
+            await wait(run, charDelay(char, settings) * 0.45, true);
+          }
+        }
         await insertText(run, char);
         await wait(run, charDelay(char, settings), true);
         if (index > 0 && index % 30 === 0) {
@@ -185,6 +206,7 @@
     return {
       text: merged.text,
       wpm: clamp(Math.round(merged.wpm), 20, 150),
+      speedVariance: clamp(Math.round(merged.speedVariance), 0, 80),
       typoRate: clamp(Math.round(merged.typoRate), 0, 30),
       detourRate: clamp(Math.round(merged.detourRate), 0, 25),
       breakFrequencySeconds: clamp(Math.round(merged.breakFrequencySeconds), 10, 600),
@@ -216,6 +238,18 @@
     });
     return map;
   }
+  function shouldMistype(char, settings) {
+    return /[a-zA-Z,./]/.test(char) && Math.random() < settings.typoRate / 100;
+  }
+  function getNearbyTypo(char) {
+    const lowercase = char.toLowerCase();
+    const neighbors = neighborMap.get(lowercase);
+    if (!neighbors?.length) {
+      return null;
+    }
+    const typo = neighbors[Math.floor(Math.random() * neighbors.length)];
+    return char === lowercase ? typo : typo.toUpperCase();
+  }
   function shouldTakeBreak(run, settings, text, index) {
     if (run.activeTypingMs < settings.breakFrequencySeconds * 1e3) {
       return false;
@@ -230,6 +264,35 @@
     await wait(run, durationSeconds * 1e3, false);
     setStatus(true, "Typing...");
   }
+  function isWordStart(text, index) {
+    const current = text[index];
+    const previous = text[index - 1] ?? " ";
+    return /[A-Za-z]/.test(current) && !/[A-Za-z]/.test(previous);
+  }
+  function pickDetourWord(text, index) {
+    const future = Array.from(text.slice(index).matchAll(/\b[A-Za-z][A-Za-z'-]{2,10}\b/g)).map((match) => match[0]).slice(1, 8).filter((word) => word.length >= 3 && word.length <= 10);
+    if (!future.length) {
+      return null;
+    }
+    return future[Math.floor(Math.random() * future.length)];
+  }
+  async function typeLiteral(run, text, settings, allowMistakes) {
+    for (const char of text) {
+      if (run.cancelled || activeRun !== run) {
+        return;
+      }
+      if (allowMistakes && shouldMistype(char, settings)) {
+        const typo = getNearbyTypo(char);
+        if (typo) {
+          await insertText(run, typo);
+          await wait(run, charDelay(typo, settings) * 0.8, true);
+          await deleteBackward(run, 1);
+        }
+      }
+      await insertText(run, char);
+      await wait(run, charDelay(char, settings), true);
+    }
+  }
   async function insertText(run, text) {
     const target = await ensureEditorTarget(run);
     if (!target) {
@@ -239,6 +302,26 @@
       return;
     }
     throw new Error("Unable to insert text into Google Docs.");
+  }
+  async function deleteBackward(run, count) {
+    for (let index = 0; index < count; index += 1) {
+      if (run.cancelled || activeRun !== run) {
+        return;
+      }
+      const target = await ensureEditorTarget(run);
+      if (!target) {
+        throw new Error("The Google Docs cursor was lost while deleting.");
+      }
+      if (dispatchBackspace(target.element)) {
+        await wait(run, randomBetween(35, 85), true);
+        continue;
+      }
+      if (tryExecDelete(target.doc)) {
+        await wait(run, randomBetween(35, 85), true);
+        continue;
+      }
+      throw new Error("Unable to delete text in Google Docs.");
+    }
   }
   async function ensureEditorTarget(run) {
     const target = findDocsTarget();
@@ -268,9 +351,58 @@
     }
     return null;
   }
+  function tryExecDelete(doc) {
+    try {
+      return doc.execCommand("delete");
+    } catch {
+      return false;
+    }
+  }
   function tryExecInsert(doc, text) {
     try {
       return doc.execCommand("insertText", false, text);
+    } catch {
+      return false;
+    }
+  }
+  function dispatchBackspace(element) {
+    if (!element) {
+      return false;
+    }
+    try {
+      element.focus({ preventScroll: true });
+      element.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Backspace",
+          code: "Backspace",
+          keyCode: 8,
+          which: 8,
+          bubbles: true
+        })
+      );
+      element.dispatchEvent(
+        new InputEvent("beforeinput", {
+          bubbles: true,
+          cancelable: true,
+          inputType: "deleteContentBackward"
+        })
+      );
+      element.dispatchEvent(
+        new InputEvent("input", {
+          bubbles: true,
+          inputType: "deleteContentBackward"
+        })
+      );
+      element.dispatchEvent(
+        new KeyboardEvent("keyup", {
+          key: "Backspace",
+          code: "Backspace",
+          keyCode: 8,
+          which: 8,
+          bubbles: true
+        })
+      );
+      return true;
     } catch {
       return false;
     }
@@ -361,7 +493,10 @@
   }
   function charDelay(char, settings) {
     const baseDelay = 6e4 / (settings.wpm * 5);
-    let delay = baseDelay * randomBetween(0.72, 1.32);
+    const variance = settings.speedVariance / 100;
+    const minMultiplier = Math.max(0.12, 1 - variance);
+    const maxMultiplier = 1 + variance;
+    let delay = baseDelay * randomBetween(minMultiplier, maxMultiplier);
     if (char === " ") {
       delay *= 0.55;
     } else if (char === "\n") {

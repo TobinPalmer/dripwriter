@@ -4,6 +4,7 @@
   var DEFAULT_SETTINGS = {
     text: "",
     wpm: 55,
+    speedVariance: 35,
     typoRate: 8,
     detourRate: 4,
     breakFrequencySeconds: 45,
@@ -26,6 +27,7 @@
   var controls = {
     text: requireElement("#text"),
     wpm: requireElement("#wpm"),
+    speedVariance: requireElement("#speed-variance"),
     typoRate: requireElement("#typo-rate"),
     detourRate: requireElement("#detour-rate"),
     breakFrequencySeconds: requireElement("#break-frequency-seconds"),
@@ -34,6 +36,7 @@
   };
   var outputs = {
     wpm: requireElement("#wpm-output"),
+    speedVariance: requireElement("#speed-variance-output"),
     typoRate: requireElement("#typo-output"),
     detourRate: requireElement("#detour-output"),
     breakFrequencySeconds: requireElement("#break-frequency-output"),
@@ -48,6 +51,7 @@
     return {
       text: controls.text.value,
       wpm: Number(controls.wpm.value),
+      speedVariance: Number(controls.speedVariance.value),
       typoRate: Number(controls.typoRate.value),
       detourRate: Number(controls.detourRate.value),
       breakFrequencySeconds: Number(controls.breakFrequencySeconds.value),
@@ -58,6 +62,7 @@
   function writeSettings(settings) {
     controls.text.value = settings.text;
     controls.wpm.value = String(settings.wpm);
+    controls.speedVariance.value = String(settings.speedVariance);
     controls.typoRate.value = String(settings.typoRate);
     controls.detourRate.value = String(settings.detourRate);
     controls.breakFrequencySeconds.value = String(settings.breakFrequencySeconds);
@@ -67,6 +72,7 @@
   }
   function syncOutputs() {
     outputs.wpm.textContent = `${controls.wpm.value} WPM`;
+    outputs.speedVariance.textContent = `${controls.speedVariance.value}%`;
     outputs.typoRate.textContent = `${controls.typoRate.value}%`;
     outputs.detourRate.textContent = `${controls.detourRate.value}%`;
     outputs.breakFrequencySeconds.textContent = `${controls.breakFrequencySeconds.value}s`;

@@ -1,6 +1,7 @@
 export interface DripwriterSettings {
   text: string;
   wpm: number;
+  speedVariance: number;
   typoRate: number;
   detourRate: number;
   breakFrequencySeconds: number;
@@ -28,6 +29,7 @@ export interface DripwriterResponse {
 export const DEFAULT_SETTINGS: DripwriterSettings = {
   text: "",
   wpm: 55,
+  speedVariance: 35,
   typoRate: 8,
   detourRate: 4,
   breakFrequencySeconds: 45,
