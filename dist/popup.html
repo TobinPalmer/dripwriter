@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dripwriter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">Google Docs typing agent</p>
+        <h1>Dripwriter</h1>
+        <p class="subcopy">
+          Paste text, click into a Google Doc, and let the extension type with
+          believable slips, corrections, and short breaks.
+        </p>
+      </header>
+
+      <section class="status" id="status" data-state="idle">
+        Idle. Put the cursor inside a Google Doc, then press Start.
+      </section>
+
+      <form id="dripwriter-form" class="panel">
+        <label class="field field--block" for="text">
+          <span class="field__label">Text to type</span>
+          <textarea
+            id="text"
+            rows="9"
+            placeholder="Paste the text you want typed into Google Docs..."
+          ></textarea>
+        </label>
+
+        <section class="group">
+          <div class="group__heading">
+            <h2>Cadence</h2>
+            <p>How fast the agent types and how often it stops to breathe.</p>
+          </div>
+          <div class="grid">
+            <label class="field" for="wpm">
+              <span class="field__row">
+                <span class="field__label">Typing speed</span>
+                <output id="wpm-output">55 WPM</output>
+              </span>
+              <input id="wpm" type="range" min="20" max="120" step="1" />
+            </label>
+
+            <label class="field" for="break-frequency-seconds">
+              <span class="field__row">
+                <span class="field__label">Break frequency</span>
+                <output id="break-frequency-output">45s</output>
+              </span>
+              <input
+                id="break-frequency-seconds"
+                type="range"
+                min="15"
+                max="180"
+                step="5"
+              />
+            </label>
+
+            <label class="field" for="break-min-seconds">
+              <span class="field__row">
+                <span class="field__label">Shortest break</span>
+                <output id="break-min-output">5s</output>
+              </span>
+              <input
+                id="break-min-seconds"
+                type="range"
+                min="3"
+                max="20"
+                step="1"
+              />
+            </label>
+
+            <label class="field" for="break-max-seconds">
+              <span class="field__row">
+                <span class="field__label">Longest break</span>
+                <output id="break-max-output">10s</output>
+              </span>
+              <input
+                id="break-max-seconds"
+                type="range"
+                min="4"
+                max="25"
+                step="1"
+              />
+            </label>
+          </div>
+        </section>
+
+        <section class="group">
+          <div class="group__heading">
+            <h2>Humanization</h2>
+            <p>Control how often the agent mistypes and chases the wrong word.</p>
+          </div>
+          <div class="grid">
+            <label class="field" for="typo-rate">
+              <span class="field__row">
+                <span class="field__label">Typos</span>
+                <output id="typo-output">8%</output>
+              </span>
+              <input id="typo-rate" type="range" min="0" max="25" step="1" />
+            </label>
+
+            <label class="field" for="detour-rate">
+              <span class="field__row">
+                <span class="field__label">False starts</span>
+                <output id="detour-output">4%</output>
+              </span>
+              <input id="detour-rate" type="range" min="0" max="20" step="1" />
+            </label>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button type="submit" class="button button--primary">Start</button>
+          <button type="button" id="run-diagnostics" class="button button--ghost">
+            Run Test
+          </button>
+          <button type="button" id="stop" class="button button--ghost">Stop</button>
+        </div>
+      </form>
+    </main>
+
+    <script src="scripts/popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Dripwriter",
+  "version": "0.1.0",
+  "description": "Paste text into the extension and let it type into Google Docs with realistic typos, deleted false starts, and mini breaks.",
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["https://docs.google.com/*"],
+  "action": {
+    "default_title": "Dripwriter",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/document/*"],
+      "js": ["scripts/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "dripwriter@local.extension"
+    }
+  }
+}
